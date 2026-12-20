@@ -1482,6 +1482,19 @@ class Generator:
                        "count_zeros", "swap_bytes", "reverse_bits",
                        "rotate_left", "rotate_right", "wrapping_pow")
 
+    def infer(self, fns: Sequence[object]):
+        """A width-inferred let-chain; the oracle knows the width, the source
+        does not state it until the final pin. See `infer.py`."""
+        from . import infer as inf
+        width = self.rng.choice(sorted(inf.WIDTHS))
+        m = inf.mask(width)
+        seed = self.rng.randint(0, m)
+        ops = list(inf._OPS)
+        steps = [(self.rng.choice(ops), self.rng.randint(0, m))
+                 for _ in range(self.rng.randint(2, 6))]
+        return inf.Infer(name=self.fresh("infer"), width=width,
+                         seed=seed, steps=steps)
+
     def traits(self, fns: Sequence[object]):
         """A trait, two or three impls, and a call dispatched through `dyn`.
 
@@ -1555,7 +1568,7 @@ class Generator:
                    "floats": self.floats, "recurse": self.recurse,
                    "wide": self.wide, "bits": self.bits,
                    "narrow": self.narrow, "simd": self.simd,
-                   "traits": self.traits}
+                   "traits": self.traits, "infer": self.infer}
         # A struct or an enum has no AnTT spelling here, so data-shaped
         # functions only appear in a crate that writes no contracts.
         # A struct, an enum or a mutable local has no AnTT spelling here, so
@@ -1577,7 +1590,7 @@ class Generator:
         # `narrow` joins `recurse` here: both the narrowing cast in and the
         # widening cast out raise a goal under contracts, and neither is
         # something this generator can discharge.
-        no_contract_only = {"recurse", "narrow", "traits"}
+        no_contract_only = {"recurse", "narrow", "traits", "infer"}
         # `floats` is in that set only in its `f64` mode. A `MaybeNan` one
         # raises no goal, so it is allowed alongside contracts.
         usable = [s for s in self.cfg.schemas if s in schemas
@@ -1622,6 +1635,8 @@ class Generator:
                      for _ in range(self.rng.randint(*self.cfg.slice_len))]
             return CallSite(fn.name, [items, self.constant()]
                             if isinstance(fn, Fold) else [items])
+        if getattr(fn, "kind", "") == "infer":
+            return CallSite(fn.name, [])   # takes no arguments
         args: List[object] = []
         for p in fn.params:
             args.append(self.constant_of(p.ty, p.lo, p.hi)

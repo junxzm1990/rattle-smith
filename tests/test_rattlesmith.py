@@ -928,8 +928,10 @@ class TestFloats(unittest.TestCase):
                     widths.add(fn.width)
                     maybe_nan += 1
                 else:
-                    self.assertIn("{}(".format(fn.name), source)
-                    self.assertIn(".to_bits());", source)
+                    # A plain `f64` now folds through `nan_bits` too: a zero
+                    # out of `min`/`max` has an unspecified sign, and
+                    # `to_bits` on `-0.0` would disagree with rustc on one bit.
+                    self.assertIn("nan_bits({}(".format(fn.name), source)
                     plain += 1
         self.assertTrue(plain, "no plain f64 function was checked")
         self.assertTrue(maybe_nan, "no MaybeNan function was checked")
@@ -2019,3 +2021,43 @@ class SignedNarrowWidths(unittest.TestCase):
         self.assertLessEqual(value, 0xFFFFFFFF)
         # (2^32-1)^2 = 0xFFFFFFFE00000001; its low 32 bits are 1.
         self.assertEqual(value, 1)
+
+
+class InferSchema(unittest.TestCase):
+    """Inference-driven programs: types known by construction, left unwritten."""
+
+    def _one(self, seed=3):
+        from rattlesmith.gen import Config, generate
+        return generate(seed, Config(schemas=("infer",), contracts=False,
+                                     functions=(1, 1), calls=(1, 1)))
+
+    def test_width_rides_a_typed_parameter_not_a_trailing_pin(self):
+        """A method call on an un-typed accumulator is E0689 in Rust, so the
+        width must be known before it -- it rides the `seed` parameter."""
+        from rattlesmith import emit
+        src = emit.source(self._one(), "rust")
+        self.assertRegex(src, r"pub fn infer\d+\(seed: (u8|u16|u32)\) -> u32")
+        self.assertIn("let mut acc = seed;", src)
+
+    def test_locals_and_operands_carry_no_type(self):
+        from rattlesmith import emit
+        src = emit.source(self._one(), "rust")
+        body = src[src.index("let mut acc = seed;"):src.index("acc as u32")]
+        # no width suffix on any operand literal, no annotation on acc
+        self.assertNotRegex(body, r"\d+(u8|u16|u32)")
+        self.assertNotIn("acc:", body)
+
+    def test_oracle_matches_by_construction(self):
+        from rattlesmith.infer import Infer, evaluate
+        f = Infer(name="f", width="u8", seed=100,
+                  steps=[("add", 200), ("mul", 3)])
+        # 100+200 = 300 -> 44 (u8); *3 = 132
+        self.assertEqual(evaluate(f), 132)
+
+    def test_survives_the_wire(self):
+        import json
+        from rattlesmith import wire
+        from rattlesmith.ir import checksum
+        prog = self._one()
+        back = wire.from_json(json.loads(json.dumps(wire.to_json(prog))))
+        self.assertEqual(checksum(prog), checksum(back))

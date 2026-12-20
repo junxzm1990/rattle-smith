@@ -5,6 +5,9 @@ level, because the specialiser inlines `core`'s narrow-width functions without
 keeping the `movzwl` that narrows their operands. The operation then runs on the
 full 32-bit value. See the root cause section below for the detail.
 
+Found by [rattle-smith](https://github.com/junxzm1990/rattle-smith) commit
+`7096650`.
+
 Rattle `3237c149` (Initial release, 2026-12-17), x86_64 linux, `proved = False`.
 
 ## PoC

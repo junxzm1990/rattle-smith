@@ -613,6 +613,9 @@ def _eval_fn(fn, args: Sequence[object], fns: Optional[Dict[str, object]] = None
     if getattr(fn, "kind", "") == "traits":
         from . import traits as traits_mod
         return traits_mod.evaluate(fn, args, fns, glob, eval_expr)
+    if getattr(fn, "kind", "") == "infer":
+        from . import infer as infer_mod
+        return infer_mod.evaluate(fn)
     if isinstance(fn, Shape):
         from .shapes import Unpack, bind_pattern
         env = dict(base, **{p.name: a for p, a in zip(fn.params, args)})

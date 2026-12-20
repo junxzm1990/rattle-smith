@@ -2295,3 +2295,30 @@ ways, and chasing it produced one genuinely good result.
 The lesson is the recurring one in a new place: a soundness mutant that the
 verdict's scope never reaches reports rejection-failure while testing nothing.
 For the proved RUN_MISMATCH hunt, `--mutate 0` removes the canaries entirely.
+
+## BM. A differential over the team's own gotcha corpus found no real divergence
+
+The dialect tests under `tests/dialect/*/src/main.rs` are the compiler team's
+minimal reproductions of front-end gotchas, written as `.rs` and passing under
+Rattle. If rustc runs the same source differently, that is a confirmed
+Rattle-vs-Rust divergence on compilable code -- a lead with no hand
+construction. Sweeping all 71:
+
+* 54 compile under rustc, 17 use Rattle-only features (named impls and the
+  like) and don't -- not twinnable.
+* Of the 54, 52 run and agree with Rattle (exit 0 both).
+* The 2 that "diverged" (`messages`, `tree_model`) are artifacts of the sweep,
+  not bugs. `messages` is `std::env::args().nth(1).unwrap()` -- it panics under
+  rustc only because the sweep ran it with no argument; Rattle's harness runs
+  it with one. `tree_model` is the documented `BTreeMap` drop/clone order its
+  own header names.
+
+So the richest available corpus of Rattle front-end gotchas yields no
+undocumented Rattle-vs-rustc value divergence. Together with the proved
+campaign at zero findings, the picture is consistent: Rattle's documented
+front-end divergences are known, the proved path is correct where it gets a
+verdict, and a *new* front-end miscompilation is beyond what this generator and
+these differentials have reached. That is a result, not a failure -- it bounds
+where the remaining risk is (undocumented elaboration corners, reachable only
+by a generator that models inference), and it is honest about not having found
+one.

@@ -2371,3 +2371,29 @@ neither the generator's interval analysis nor the prover's automation supplies.
 They are thin because they are hard for exactly the machinery that would have
 to exercise them -- which is itself the useful result: the thin-proof frontier
 is the relational/bit frontier, on both the generator and the prover sides.
+
+## BO. Iteration 3: observable "generic at another type" is blocked under a verdict
+
+The coverage meter put generic functions at 0%; iteration 2 added identity and
+selection helpers (`thread`, `first`), which verdict and run correctly. But
+identity generics cannot reveal a *mono-morphization* bug by value --
+`identity(x) = x` for any `T`, so specializing it at the wrong type changes
+nothing observable.
+
+Iteration 3 tried a generic whose result depends on `T`: `szof<T>(&T) -> u32 {
+size_of::<T>() as u32 }`, its byte size folded in at several widths. It does
+not get a verdict. The prover keeps `size_of` symbolic -- its ensures are
+`2*result < 2^usize_bits` and `result < address_space` (2^48 on x86-64) -- so
+`size_of::<T>() < 2^32` is not provable (and is false for a type above 4 GiB).
+`auto` leaves `cast-result` open; no verdict.
+
+So there is a tension at the heart of hunting a *proved* "runs at another type"
+miscompilation: the generic value that would expose it (a size, a
+type-dependent constant) is exactly the kind of value whose obligation the
+automation cannot discharge. An observable, verdict-able type-dependent generic
+needs a trait with an associated constant (`trait Tag { const N: u32; }`,
+impl'd per type), which is the `resolve`-pass territory -- traits, which in turn
+do not get a verdict without a hand proof (section BL). The reverted `szof` is
+kept out; the identity/selection generic schema stays, exercising the
+front end's specialization and inference paths even though it cannot, by value,
+catch a mono-morphization fault.

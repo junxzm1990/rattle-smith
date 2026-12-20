@@ -1,0 +1,31 @@
+// A deterministic divergence between Rattle's own optimisation levels.
+//
+// Built twice from this one file, with `proved = False` and nothing else
+// changed but `o3`:
+//
+//     o3 = True     40681 59045 38822      <- agrees with rustc and the oracle
+//     default       366911209 281306789 91559846
+//
+// rustc at -O0 and -O2, and an independent Python model of the same
+// arithmetic, both give the o3 answer. Three implementations agree and the
+// default build does not, so the default build is wrong.
+#![allow(unused_parens)]
+
+pub fn narrow1(n2: u32, n3: u32) -> u32
+{
+    let m4: u16 = (!(n2 as u16)).wrapping_sub(((n3 as u16) & (n2 as u16)));
+    let m5: u16 = (n3 as u16).wrapping_mul(49707u16);
+    ((((!(n3 as u16)) ^ m4) ^ m5)) as u32
+}
+
+pub fn stage(a13: u32) -> u32 {
+    let v14: u32 = narrow1(a13, a13);
+    let v15: u32 = v14.wrapping_add(v14.reverse_bits().abs_diff(v14));
+    let v16: u32 = v14.midpoint((a13 | narrow1(v14, v15)));
+    v16
+}
+
+#[unconfined]
+fn main() {
+    println!("{} {} {}", stage(65535u32), stage(19011u32), stage(5628u32));
+}

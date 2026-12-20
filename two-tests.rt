@@ -1,0 +1,23 @@
+#![allow(unused_parens)]
+
+pub fn orig(n2: u32, n3: u32, n4: u32) -> u32 {
+    let m5: u16 = ((n2 as u16) ^ (n4 as u16).abs_diff((n2 as u16)));
+    let m6: u16 = m5.midpoint((n3 as u16)).wrapping_shl(11);
+    let m7: u16 = m6.max((n3 as u16)).saturating_add((n3 as u16).midpoint(m5)).wrapping_shr(18);
+    let m8: u16 = (n3 as u16).midpoint((n4 as u16)).wrapping_mul((n3 as u16).wrapping_shr(27)).midpoint(m5.max(m6).max((n4 as u16).wrapping_shl(9)));
+    ((((n2 as u16).reverse_bits().rotate_left(23) ^ m8.rotate_left(32).rotate_left(16)) ^ m7)) as u32
+}
+
+#[unconfined]
+fn main() {
+    // Test 1: what `as u16` does to 536879206 on its own.
+    let big: u32 = 536879206u32;
+    let narrowed: u16 = (big as u16);
+    println!("test 1: 536879206 as u16       = {}", narrowed);
+
+    // Test 2: what `orig` returns, whose last line is a u16 cast to u32.
+    let r: u32 = orig(7u32, 65536u32, 4294967294u32);
+    println!("test 2: orig(7, 65536, -2)     = {}", r);
+
+    println!("a u16 can hold 0 ..= 65535");
+}

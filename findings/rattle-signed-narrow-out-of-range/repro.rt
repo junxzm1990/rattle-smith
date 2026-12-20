@@ -1,0 +1,60 @@
+// rattle-smith seed 29000002 (pinned,documented,runtime operators)
+#![targets("x86_64-linux")]
+#![allow(unused_parens)]
+
+fn mix(h: u64, v: u64) -> u64 {
+    (h ^ v).wrapping_mul(0x0000_0100_0000_01b3)
+}
+
+fn fold_slice(items: &[u32], init: u64) -> u64 {
+    let mut h: u64 = init;
+    for &e in items {
+        h = mix(h, e as u64);
+    }
+    h
+}
+
+pub fn narrow1(n2: u32, n3: u32) -> u32
+{
+    let m4: u16 = (n2 as u16);
+    let m5: u16 = (n3 as u16).saturating_add((n2 as u16));
+    ((((n2 as u16) | m4) ^ m5)) as u32
+}
+
+pub fn narrow6(n7: u32, n8: u32) -> u32
+{
+    let m9: i8 = ((n7 as i8) ^ 23i8);
+    let m10: i8 = ((((n7 as i8) ^ m9) as u8) as i8);
+    let m11: i8 = (((m10 & (n8 as i8)) as i16) as i8);
+    (((((((n7 as i8).wrapping_shl(26) as i16) as i8) ^ m9) ^ m10) ^ m11)) as u32
+}
+
+pub fn pure12(a13: u32, a14: u32) -> u32
+{
+    let v15: u32 = a14.saturating_sub(a13);
+    let v16: u32 = narrow1(v15, v15);
+    let v17: u32 = narrow1(v16, v16);
+    let v18: u32 = narrow6(v15, v17);
+    let v19: u32 = v18.wrapping_add(v16);
+    let v20: u32 = narrow6(v19, v18);
+    v20
+}
+
+#[unconfined]
+fn main() {
+    // `pure12` returns `narrow6`'s value, and `narrow6`'s body is
+    // `(i8 expression) as u32`. Only a sign-extension of an i8 can come out:
+    // 0..=127, or 4294967168..=4294967295. Anything between is impossible.
+    // The test is a u32 comparison driving control flow -- nothing on the
+    // deciding path widens or formats the value.
+    let r: u32 = pure12(8u32, 20161u32);
+    if r > 127u32 {
+        if r < 4294967168u32 {
+            println!("OUT OF RANGE {}", r);
+        } else {
+            println!("negative i8 {}", r);
+        }
+    } else {
+        println!("in range {}", r);
+    }
+}

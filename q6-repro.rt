@@ -1,0 +1,63 @@
+#![allow(unused_parens)]
+
+pub fn q1(n2: u32, n3: u32, n4: u32) -> u32 {
+    let m5: u16 = (n2 as u16);
+    let m6: u16 = m5.midpoint((n3 as u16)).wrapping_shl(11);
+    let m8: u16 = (n3 as u16).midpoint(m5.max(m6).max((n4 as u16).wrapping_shl(9)));
+    (m8) as u32
+}
+
+pub fn q2(n2: u32, n3: u32, n4: u32) -> u32 {
+    let m5: u16 = (n2 as u16);
+    let m6: u16 = m5.midpoint((n3 as u16)).wrapping_shl(11);
+    let m8: u16 = (n3 as u16).midpoint(m5.max(m6));
+    (m8) as u32
+}
+
+pub fn q3(n2: u32, n3: u32, n4: u32) -> u32 {
+    let m5: u16 = (n2 as u16);
+    let m6: u16 = m5.midpoint((n3 as u16)).wrapping_shl(11);
+    let m8: u16 = (n3 as u16).midpoint(m6.max((n4 as u16).wrapping_shl(9)));
+    (m8) as u32
+}
+
+pub fn q4(n2: u32, n3: u32, n4: u32) -> u32 {
+    let m5: u16 = (n2 as u16);
+    let m6: u16 = m5.wrapping_shl(11);
+    let m8: u16 = (n3 as u16).midpoint(m5.max(m6).max((n4 as u16).wrapping_shl(9)));
+    (m8) as u32
+}
+
+pub fn q5(n2: u32, n3: u32, n4: u32) -> u32 {
+    let m6: u16 = (n2 as u16).midpoint((n3 as u16)).wrapping_shl(11);
+    let m8: u16 = (n3 as u16).midpoint((n2 as u16).max(m6).max((n4 as u16).wrapping_shl(9)));
+    (m8) as u32
+}
+
+pub fn q6(n2: u32, n3: u32, n4: u32) -> u32 {
+    (((n3 as u16).midpoint((n2 as u16).max((n2 as u16).midpoint((n3 as u16)).wrapping_shl(11)).max((n4 as u16).wrapping_shl(9))))) as u32
+}
+
+pub fn q7(n2: u32, n3: u32, n4: u32) -> u32 {
+    let m6: u16 = (n2 as u16).midpoint((n3 as u16)).wrapping_shl(11);
+    let m8: u16 = (n3 as u16).midpoint(m6.max((n4 as u16).wrapping_shl(9)));
+    (m8) as u32
+}
+
+pub fn q8(n2: u32, n3: u32, n4: u32) -> u32 {
+    let m6: u16 = (n2 as u16).midpoint((n3 as u16)).wrapping_shl(11);
+    let m8: u16 = (n3 as u16).midpoint((n2 as u16).max(m6));
+    (m8) as u32
+}
+
+#[unconfined]
+fn main() {
+    println!("q1   {}", q1(7u32, 65536u32, 4294967294u32));
+    println!("q2   {}", q2(7u32, 65536u32, 4294967294u32));
+    println!("q3   {}", q3(7u32, 65536u32, 4294967294u32));
+    println!("q4   {}", q4(7u32, 65536u32, 4294967294u32));
+    println!("q5   {}", q5(7u32, 65536u32, 4294967294u32));
+    println!("q6   {}", q6(7u32, 65536u32, 4294967294u32));
+    println!("q7   {}", q7(7u32, 65536u32, 4294967294u32));
+    println!("q8   {}", q8(7u32, 65536u32, 4294967294u32));
+}

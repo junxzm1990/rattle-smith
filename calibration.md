@@ -2254,3 +2254,44 @@ prints `checksum 399a4b6b11466a1b` against an identical oracle.
 Campaign 28 runs them with `--no-narrow-widths`, because a class that fires on a
 quarter of programs would otherwise bury whatever else is there -- the same
 reason campaign 18 existed.
+
+## BL. Proved builds: auto is sound, and the verdict is about main
+
+Enabling proved builds for spec-less programs (the `auto` default tactic,
+section ... this file's latest) opened a proved-campaign hunt: any RUN_MISMATCH
+under a verdict would be a real proved miscompilation, and UB self-filters
+because a false obligation (an out-of-range narrowing cast) can't be
+discharged.
+
+A proved narrow campaign confirmed the filtering: 0 RUN_MISMATCH where the
+unproved one had ~25%. A contracts-on proved campaign mapped the proof surface:
+`div_k`/`mod_k`, `saturating_*`, `*_exact` and cast obligations all discharge
+under `auto` (strong), while function-level `returns`/`returns-goal` relational
+specs are where `auto` leaves goals open (weak) -- the only PROOF_OPEN class.
+
+### Two false-finding classes, and a real positive
+
+The no-contracts proved campaign filed UNSOUND. All of it was spurious, in two
+ways, and chasing it produced one genuinely good result.
+
+* **No-op mutants.** `spec_shift`, `weak_invariant` and `code_shift` mutate a
+  spec or (code_shift) the source. On a no-contracts program there is no spec,
+  so spec/invariant mutants are byte-identical to the base; building an
+  unchanged program with `expect=reject` files a spurious UNSOUND. Fixed by
+  skipping any mutant whose crate matches the base (`_same_crate`).
+
+* **Uncalled canaries.** `canary_false` injects `fn f(a) ensures {result ≡ a+1}
+  { a }` -- a false spec that must be rejected. But it is injected *uncalled*,
+  and Rattle's verdict is about `main`, so a dead `pub fn` is never theorem
+  checked and the crate builds. That is correct, not unsound. The mutant
+  machinery was built for contracts-on crates, where it mutates a *called*
+  function's spec; uncalled, it tests nothing.
+
+* **The positive:** making `canary_false` *called*, with `auto` on, Rattle
+  refuses it -- "grind_qf: the goal does not follow ... if a goal is false, fix
+  the code." So `auto` does not prove `a ≡ a + 1`. The default tactic is sound
+  on a false goal; it is not a hole.
+
+The lesson is the recurring one in a new place: a soundness mutant that the
+verdict's scope never reaches reports rejection-failure while testing nothing.
+For the proved RUN_MISMATCH hunt, `--mutate 0` removes the canaries entirely.

@@ -2347,9 +2347,27 @@ reasoning `auto` does not do, so these programs get no verdict (PROOF_OPEN).
 That is a thin-automation spot, not a bug: `auto` correctly declines a true
 goal it cannot find, rather than wrongly accepting it.
 
-The result steers iteration 2. A miscompilation needs a *verdict*, so the
-divisor's nonzero-ness must be something `auto` can discharge -- a
-`requires`-bounded parameter (`1 ≤ b`), which it uses directly -- not a bit
-trick it can't. Then division codegen runs under a verdict and a RUN_MISMATCH
-becomes possible. Each iteration's proof-coverage result names the next
-enhancement; that is the loop.
+**Confirmed minimal, with the full tactic ladder.** `fn divide(a,b) -> u32 {
+a / (b|1) }`, proved:
+
+  * `auto` (default): leaves `nonzero_div-result : 0 < bit_or args.b 1` open.
+  * `grind_qf`: "finds no proof" -- no model of `bit_or`, and reports the
+    spurious counter-model `b = 0 ⟹ bit_or b 1 = 0`.
+  * `grind` (fullest): "did not look into `bit_or ... 1`" -- opaque too.
+
+So no automated tactic proves `b | 1 ≠ 0`. The fact is true (the low bit is
+set) but needs a hand-written bit-or lemma; the automation has none. Not
+unsoundness -- a documented automation boundary -- but a concrete friction
+point: `x | 1`, the usual guard against division by zero, cannot be proved
+non-zero automatically.
+
+### Why the thin spots are thin (the meta-finding)
+
+Three of the thinnest proof areas share one cause. `div`/`mod` by a variable
+needs `divisor ≠ 0`; `sub_exact` needs `left ≥ right` (its interval guard
+`x[0] ≥ y[1]` is false for two full-range params, so it is never selectable);
+`overflow_mul` needs a product bound. Each is a *relational or bit* fact that
+neither the generator's interval analysis nor the prover's automation supplies.
+They are thin because they are hard for exactly the machinery that would have
+to exercise them -- which is itself the useful result: the thin-proof frontier
+is the relational/bit frontier, on both the generator and the prover sides.

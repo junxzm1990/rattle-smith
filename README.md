@@ -1,3 +1,5 @@
+## Fully Vibe Coded! So only trust it if you trust Claude Code.
+
 # rattle-smith
 
 A random program generator for [Rattle](../rattle), in the tradition of

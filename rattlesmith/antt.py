@@ -425,7 +425,17 @@ def _needs_bit_lemmas(prog: Program) -> bool:
 
 def proofs_file(prog: Program) -> str:
     if not prog.contracts:
-        return "-- rattle-smith seed {}: no contracts\n".format(prog.seed)
+        # No specs are written, but a spec-less program can still carry
+        # obligations from its operators -- a widening `as u32` wants its
+        # value below 2^32, which is true but needs discharging before the
+        # build gets a verdict. The library's `auto` tactic, named as the
+        # default, tries every such goal. A *false* obligation (the UB of a
+        # narrowing cast out of range) stays open, which is correct: `auto`
+        # discharges what holds and refuses what doesn't.
+        return ("-- rattle-smith seed {}: no contracts; auto discharges "
+                "operator obligations\n"
+                "pub from Rattle.core.specs.Lemmas.Auto use auto as "
+                "default_tactic\n").format(prog.seed)
     filters = [fn for fn in prog.functions if isinstance(fn, Filter)]
     rules = ["auto", "with_elements", "with_lists", "with_powers",
              "append-nil", "append_assoc"]

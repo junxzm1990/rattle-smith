@@ -32,6 +32,9 @@ class Options:
     # you want: the build is far faster, and nothing about the program has to be
     # provable, only correct.
     proved: bool = True
+    # Measurement: write an empty proofs file so every obligation is reported
+    # as an open goal, for goal-kind coverage via `goals`.
+    bare_proofs: bool = False
     swarm: bool = False
     # Insert code into branches the inputs never take; the output must not
     # move. See `emi.py`.
@@ -167,7 +170,9 @@ def judge(prog: Program, directory: str, opts: Options,
     write_crate(spot.folder, prog, opts.rattle_root, o3=opts.o3,
                 proved=opts.proved,
                 spec_style=opts.spec_style, standalone=not opts.shared_workspace,
-                disk_cache=opts.disk_cache)
+                disk_cache=opts.disk_cache,
+                proofs_override=("-- bare proofs: report every goal\n"
+                                 if opts.bare_proofs else None))
     base = spot.folder
 
     if found["rustc"]:

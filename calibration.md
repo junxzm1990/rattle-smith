@@ -2322,3 +2322,34 @@ these differentials have reached. That is a result, not a failure -- it bounds
 where the remaining risk is (undocumented elaboration corners, reachable only
 by a generator that models inference), and it is honest about not having found
 one.
+
+## BN. An analysis-test-enhance loop, iteration 1: the division proof was unexercised
+
+A `--bare-proofs` mode (write no proof tactic, so every obligation is reported
+as an open goal) turns `goals` into a proof-coverage meter. A 70-program
+contracts-on sample, aggregated by goal kind:
+
+  cast 367, loop 275, returns 92, overflow_add 42, overflow_mul 12,
+  overflow_sub ~2, and -- the tell -- *no division/remainder goals at all*.
+
+`div_k`/`mod_k` are generated heavily, but their divisor is a constant in
+`[1, 2^16]`, so "divisor nonzero" is trivially true and never emitted as a
+goal. The division-nonzero proof was effectively unexercised.
+
+**Enhance:** `div_or1`/`mod_or1`, dividing by `(b | 1)` -- a variable forced
+nonzero. (AnTT's `|` is a pattern separator, not bit-or; the first cut rendered
+`(b | 1)` in the spec and 50% of builds failed to parse. The spec spelling is
+`(bit_or b 1)`.)
+
+**Test:** now the goal *is* raised -- `nonzero_div-*`, `nonzero_rem-*` -- and
+`auto` cannot discharge it. `x | 1` is nonzero because its low bit is set, bit
+reasoning `auto` does not do, so these programs get no verdict (PROOF_OPEN).
+That is a thin-automation spot, not a bug: `auto` correctly declines a true
+goal it cannot find, rather than wrongly accepting it.
+
+The result steers iteration 2. A miscompilation needs a *verdict*, so the
+divisor's nonzero-ness must be something `auto` can discharge -- a
+`requires`-bounded parameter (`1 ≤ b`), which it uses directly -- not a bit
+trick it can't. Then division codegen runs under a verdict and a RUN_MISMATCH
+becomes possible. Each iteration's proof-coverage result names the next
+enhancement; that is the loop.

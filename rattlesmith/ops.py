@@ -209,6 +209,35 @@ _add(Op(
 ))
 
 _add(Op(
+    name="div_or1",
+    # Division by a *variable* forced nonzero with `| 1`. Unlike `div_k`, whose
+    # constant divisor makes "divisor nonzero" trivial, here the prover must
+    # reason that `x | 1` has its low bit set and so is >= 1 -- the nonzero
+    # obligation that `div_k` never exercises. A coverage sample showed the
+    # division proof was effectively unexercised; this is the enhancement.
+    facts=lambda a, b: [Claim("result ≤ {}".format(a), "result <= {}".format(a),
+                        "a nonzero divisor cannot increase a natural number")],
+    obligation=True, params=(U32, U32), ret=U32,
+    rust=lambda a, b: "({} / (({}) | 1))".format(a, b),
+    antt=lambda a, b: "({} / (bit_or ({}) 1))".format(a, b),
+    py=lambda a, b: a // ((b | 1)),
+    tier="documented", cite=_GUIDE, note="obligation: (x | 1) is nonzero",
+    interval=lambda x, y: (0, x[1]),
+))
+
+_add(Op(
+    name="mod_or1",
+    facts=lambda a, b: [Claim("result ≤ {}".format(a), "result <= {}".format(a),
+                        "a remainder never exceeds the dividend in ℕ")],
+    obligation=True, params=(U32, U32), ret=U32,
+    rust=lambda a, b: "({} % (({}) | 1))".format(a, b),
+    antt=lambda a, b: "({} % (bit_or ({}) 1))".format(a, b),
+    py=lambda a, b: a % ((b | 1)),
+    tier="documented", cite=_GUIDE, note="obligation: (x | 1) is nonzero",
+    interval=lambda x, y: (0, x[1]),
+))
+
+_add(Op(
     name="div_k",
     facts=lambda a, k: [Claim("{} ≤ {}".format("result", a), "result <= {}".format(a),
                         "a nonzero divisor cannot increase a natural number")], obligation=True, params=(U32, U32), ret=U32,

@@ -141,6 +141,7 @@ def options_from(args) -> Options:
         o3_diff=getattr(args, "o3_diff", False),
         swarm=getattr(args, "swarm", False),
         emi=getattr(args, "emi", False),
+        bare_proofs=getattr(args, "bare_proofs", False),
         shared_workspace=not getattr(args, "separate_modules", False),
         proved=not getattr(args, "unproved", False),
         rattle_root=os.path.abspath(args.rattle_root),
@@ -1085,6 +1086,10 @@ def parser() -> argparse.ArgumentParser:
                               "identical. The original program is the oracle, "
                               "so a difference is a compiler fault by "
                               "construction")
+        sub.add_argument("--bare-proofs", action="store_true", dest="bare_proofs",
+                         help="write no proof tactic, so every obligation is "
+                              "reported as an open goal -- for measuring which "
+                              "proof goals a corpus exercises (use with `goals`)")
         sub.add_argument("--timeout", type=int, default=1800)
         sub.add_argument("--separate-modules", action="store_true",
                          help="a Bazel module per crate; slow, but isolated")

@@ -19,9 +19,13 @@ from typing import List, Tuple
 
 # Generic helpers, each transparent at the value level. `k` picks the op.
 _HELPERS = [
+    # `thread` consumes its single argument into the result, so it needs no
+    # bound. `first`/`second` discard one argument, which in Rattle requires
+    # the value be droppable; `T: Copy` gives that and is valid in both
+    # dialects (u32 is Copy), where an unbounded `T` is linear and rejected.
     ("thread", "fn thread<T>(x: T) -> T { x }"),
-    ("first",  "fn first<T>(a: T, b: T) -> T { let _ = b; a }"),
-    ("second", "fn second<T>(a: T, b: T) -> T { let _ = a; b }"),
+    ("first",  "fn first<T: Copy>(a: T, b: T) -> T { let _ = b; a }"),
+    ("second", "fn second<T: Copy>(a: T, b: T) -> T { let _ = a; b }"),
 ]
 _OPS = {
     "add": lambda a, b: (a + b) & 0xFFFFFFFF,

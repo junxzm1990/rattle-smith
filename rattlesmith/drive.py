@@ -126,6 +126,25 @@ def _place(opts: "Options", directory: str, leaf: str) -> Place:
                  package=package)
 
 
+def _same_crate(a: str, b: str) -> bool:
+    """Whether two crate folders emit the same program and specs.
+
+    Compares the files a soundness mutant can touch: the source, the specs,
+    and the proofs/invariants. If none differ, the mutant is a no-op.
+    """
+    import filecmp
+    rel = ["src/main.rt", "specs/Lib.antt", "proofs/Lib.antt",
+           "proofs/Invariants.antt"]
+    for r in rel:
+        pa, pb = os.path.join(a, r), os.path.join(b, r)
+        ea, eb = os.path.exists(pa), os.path.exists(pb)
+        if ea != eb:
+            return False
+        if ea and eb and not filecmp.cmp(pa, pb, shallow=False):
+            return False
+    return True
+
+
 def judge(prog: Program, directory: str, opts: Options,
           found: Optional[Dict[str, Optional[str]]] = None) -> Report:
     """Puts one program through every judge that this machine can run."""
@@ -217,7 +236,6 @@ def judge(prog: Program, directory: str, opts: Options,
         rng = random.Random(prog.seed ^ 0x5EED)
         for mutant in mutants(prog, rng, limit=opts.mutate):
             mut = _place(opts, directory, "mut-" + mutant.kind)
-            report.crates.append(mut.folder)
             write_crate(mut.folder, mutant.code, opts.rattle_root, spec=mutant.spec,
                         extra_rt=mutant.extra_rt,
                         weak_invariants=mutant.weak_invariants,
@@ -225,6 +243,14 @@ def judge(prog: Program, directory: str, opts: Options,
                         spec_style=opts.spec_style,
                         standalone=not opts.shared_workspace,
                         disk_cache=opts.disk_cache)
+            # A mutant whose crate is byte-identical to the base changed
+            # nothing -- which happens when a spec/invariant mutant lands on a
+            # program that has no spec (a no-contracts crate). Accepting an
+            # unchanged program is correct, not unsound, so building it with
+            # `expect="reject"` would file a spurious UNSOUND. Skip it.
+            if _same_crate(base, mut.folder):
+                continue
+            report.crates.append(mut.folder)
             step = (harness.build_with_bazel(mut.root, prog.crate, found["bazel"],
                                              timeout=opts.build_timeout,
                                              expect="reject", package=mut.package)

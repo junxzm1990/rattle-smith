@@ -195,6 +195,8 @@ def _signature(fn, dialect: str) -> str:
         return "pub fn {}({}) -> {}".format(fn.name, args, fn.ret)
     if getattr(fn, "kind", "") == "infer":
         return "pub fn {}(seed: {}) -> u32".format(fn.name, fn.width)
+    if getattr(fn, "kind", "") == "generic":
+        return "pub fn {}() -> u32".format(fn.name)
     raise TypeError(fn)
 
 
@@ -378,6 +380,9 @@ def _body(fn, dialect: str, contracts: bool = True) -> List[str]:
     elif getattr(fn, "kind", "") == "infer":
         from . import infer as infer_mod
         lines.extend(infer_mod.render(fn))
+    elif getattr(fn, "kind", "") == "generic":
+        from . import generic as generic_mod
+        lines.extend(generic_mod.render(fn))
     elif isinstance(fn, Shape):
         for step in fn.lets:
             if isinstance(step, Unpack):
@@ -547,6 +552,8 @@ def main_fn(prog: Program, dialect: str) -> str:
         elif getattr(fn, "kind", "") == "infer":
             lines.append("    h = mix(h, {}({}{}) as u64);".format(
                 fn.name, fn.seed, fn.width))
+        elif getattr(fn, "kind", "") == "generic":
+            lines.append("    h = mix(h, {}() as u64);".format(fn.name))
         else:
             # Silence here is the dangerous kind. An unhandled function kind
             # emitted *no call*, while the oracle went on counting one -- so
@@ -632,6 +639,11 @@ def source(prog: Program, dialect: str) -> str:
         if getattr(fn, "kind", "") == "traits":
             for text in traits_mod.declarations(fn, dialect, render):
                 parts.append(text)
+    if any(getattr(fn, "kind", "") == "generic" for fn in prog.functions):
+        from . import generic as generic_mod
+        for h in generic_mod.helpers():
+            parts.append(h)
+        parts.append("")
     for fn in prog.functions:
         parts.append(function(fn, dialect, prog.contracts))
         parts.append("")

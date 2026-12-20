@@ -350,6 +350,9 @@ def fn_to_json(fn) -> Dict[str, Any]:
     if getattr(fn, "kind", "") == "infer":
         return {"kind": "infer", "name": fn.name, "width": fn.width,
                 "seed": fn.seed, "steps": [list(s) for s in fn.steps]}
+    if getattr(fn, "kind", "") == "generic":
+        return {"kind": "generic", "name": fn.name, "seed": fn.seed,
+                "steps": [list(s) for s in fn.steps]}
     if getattr(fn, "kind", "") == "traits":
         return {"kind": "traits", "name": fn.name, "trait": fn.trait,
                 "method": fn.method, "constant": fn.constant,
@@ -369,6 +372,10 @@ def fn_from_json(data: Dict[str, Any]):
         return Infer(name=data["name"], width=data["width"],
                      seed=data["seed"],
                      steps=[tuple(x) for x in data["steps"]])
+    if kind == "generic":
+        from .generic import Generic
+        return Generic(name=data["name"], seed=data["seed"],
+                       steps=[tuple(x) for x in data["steps"]])
     if kind == "traits":
         from .traits import Dispatch, Impl
         return Dispatch(

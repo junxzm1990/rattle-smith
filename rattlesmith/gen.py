@@ -1482,6 +1482,21 @@ class Generator:
                        "count_zeros", "swap_bytes", "reverse_bits",
                        "rotate_left", "rotate_right", "wrapping_pow")
 
+    def generic(self, fns: Sequence[object]):
+        """Thread a u32 computation through generic helpers; see generic.py.
+
+        Front-end coverage put generic function definitions at 0%. Generics are
+        where specialization and inference happen and where the documented
+        "runs at another type" bugs live.
+        """
+        from . import generic as gn
+        ops = list(gn._OPS)
+        steps = [(self.rng.choice(ops), self.rng.randint(0, MASK32),
+                  self.rng.choice(["direct", "thread", "first"]))
+                 for _ in range(self.rng.randint(2, 6))]
+        return gn.Generic(name=self.fresh("gen"),
+                          seed=self.rng.randint(0, MASK32), steps=steps)
+
     def infer(self, fns: Sequence[object]):
         """A width-inferred let-chain; the oracle knows the width, the source
         does not state it until the final pin. See `infer.py`."""
@@ -1568,7 +1583,8 @@ class Generator:
                    "floats": self.floats, "recurse": self.recurse,
                    "wide": self.wide, "bits": self.bits,
                    "narrow": self.narrow, "simd": self.simd,
-                   "traits": self.traits, "infer": self.infer}
+                   "traits": self.traits, "infer": self.infer,
+                   "generic": self.generic}
         # A struct or an enum has no AnTT spelling here, so data-shaped
         # functions only appear in a crate that writes no contracts.
         # A struct, an enum or a mutable local has no AnTT spelling here, so
@@ -1590,7 +1606,7 @@ class Generator:
         # `narrow` joins `recurse` here: both the narrowing cast in and the
         # widening cast out raise a goal under contracts, and neither is
         # something this generator can discharge.
-        no_contract_only = {"recurse", "narrow", "traits", "infer"}
+        no_contract_only = {"recurse", "narrow", "traits", "infer", "generic"}
         # `floats` is in that set only in its `f64` mode. A `MaybeNan` one
         # raises no goal, so it is allowed alongside contracts.
         usable = [s for s in self.cfg.schemas if s in schemas
@@ -1635,7 +1651,7 @@ class Generator:
                      for _ in range(self.rng.randint(*self.cfg.slice_len))]
             return CallSite(fn.name, [items, self.constant()]
                             if isinstance(fn, Fold) else [items])
-        if getattr(fn, "kind", "") == "infer":
+        if getattr(fn, "kind", "") in ("infer", "generic"):
             return CallSite(fn.name, [])   # takes no arguments
         args: List[object] = []
         for p in fn.params:
